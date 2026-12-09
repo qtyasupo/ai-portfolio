@@ -480,8 +480,11 @@ export default function RadarApp({
         )
       : [];
   const xResults =
-    view === "saved" && platform === "all" && category === "all" &&
-    days === "all" && scope === "all"
+    view === "saved" &&
+    (platform === "all" || platform === "x") &&
+    category === "all" &&
+    days === "all" &&
+    scope === "all"
       ? (xBookmarks ?? []).filter(({ title, url, text }) =>
           `${title} ${url} ${text}`.toLowerCase().includes(q.trim().toLowerCase()),
         )

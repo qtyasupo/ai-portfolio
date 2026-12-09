@@ -119,7 +119,7 @@ export function XBookmarkForm({
           帖子正文
           <textarea name="text" rows={5} />
         </label>
-        <label className="github-bookmark-text-input">
+        <label className="x-bookmark-file-input">
           配图
           <input
             name="images"

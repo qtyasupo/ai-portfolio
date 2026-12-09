@@ -1074,6 +1074,16 @@ summary::-webkit-details-marker {
 .x-bookmark-add > form {
   margin-top: 0.75rem;
 }
+.x-bookmark-add .github-bookmark-text-input {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+.x-bookmark-file-input {
+  grid-column: 1 / 3;
+}
+.x-bookmark-add .github-bookmark-form button {
+  grid-row: auto;
+}
 .x-bookmark-images {
   display: grid;
   gap: 1rem;
