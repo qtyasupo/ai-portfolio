@@ -8,6 +8,13 @@ import {
   normalizeGitHubBookmark,
   type GitHubBookmark,
 } from "./GitHubBookmarks";
+import {
+  XBookmarkCard,
+  XBookmarkForm,
+  readXBookmarks,
+  removeXBookmark,
+  type XBookmark,
+} from "./XBookmarks";
 import { publishedTracking, itemStream } from "@/lib/tracking";
 import { readingExcerpt } from "@/lib/presentation";
 import {
@@ -161,6 +168,7 @@ export default function RadarApp({
   const [days, setDays] = useState("all");
   const [saved, setSaved] = useState<string[]>([]);
   const [githubBookmarks, setGitHubBookmarks] = useState<GitHubBookmark[]>([]);
+  const [xBookmarks, setXBookmarks] = useState<XBookmark[] | null>(null);
   const [detail, setDetail] = useState<Item | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
@@ -186,6 +194,21 @@ export default function RadarApp({
   );
   const currentDay = useRef(day);
   currentDay.current = day;
+  useEffect(() => {
+    let mounted = true;
+    void readXBookmarks().then(
+      (bookmarks) => {
+        if (mounted) setXBookmarks(bookmarks);
+      },
+      () => {
+        if (mounted) {
+          setXBookmarks([]);
+          setToast("浏览器无法读取已保存的 X 收藏");
+        }
+      },
+    );
+    return () => { mounted = false; };
+  }, []);
   useEffect(() => {
     try {
       const stored: unknown = JSON.parse(
@@ -456,7 +479,14 @@ export default function RadarApp({
             .includes(q.trim().toLowerCase()),
         )
       : [];
-  const savedCount = saved.length + githubBookmarks.length;
+  const xResults =
+    view === "saved" && platform === "all" && category === "all" &&
+    days === "all" && scope === "all"
+      ? (xBookmarks ?? []).filter(({ title, url, text }) =>
+          `${title} ${url} ${text}`.toLowerCase().includes(q.trim().toLowerCase()),
+        )
+      : [];
+  const savedCount = saved.length + githubBookmarks.length + (xBookmarks?.length ?? 0);
   const card = (item: Item) => {
     const excerpt = readingExcerpt(item);
     return (
@@ -845,6 +875,16 @@ export default function RadarApp({
                 </aside>
               )}
               <div className="reading-results">
+                {view === "saved" && xBookmarks !== null && (
+                  <XBookmarkForm onSave={(bookmark) => {
+                    resetFilters();
+                    setXBookmarks((current) => [
+                      bookmark,
+                      ...(current ?? []).filter((entry) => entry.url !== bookmark.url),
+                    ]);
+                    setToast("已保存 X 帖子到当前浏览器");
+                  }} />
+                )}
                 {platform === "github" && (
                   <GitHubBookmarkForm
                     onSave={(bookmark, hasTitle) => {
@@ -878,7 +918,7 @@ export default function RadarApp({
                       role="status"
                       aria-live="polite"
                     >
-                      {filtered.length + githubResults.length} 条资料
+                      {filtered.length + githubResults.length + xResults.length} 条资料
                     </span>
                     <div
                       className="browse-options"
@@ -986,8 +1026,23 @@ export default function RadarApp({
                     </div>
                   )}
                   <div className="feed-list">
-                    {filtered.length || githubResults.length ? (
+                    {filtered.length || githubResults.length || xResults.length ? (
                       <>
+                        {xResults.map((bookmark) => (
+                          <XBookmarkCard key={bookmark.url} bookmark={bookmark}
+                            onRemove={async () => {
+                              try {
+                                await removeXBookmark(bookmark.url);
+                                setXBookmarks((current) =>
+                                  (current ?? []).filter((entry) => entry.url !== bookmark.url),
+                                );
+                                setToast("已取消收藏");
+                              } catch {
+                                setToast("浏览器无法移除此收藏");
+                              }
+                            }}
+                          />
+                        ))}
                         {githubResults.map((bookmark) => (
                           <GitHubBookmarkCard
                             key={bookmark.url}
@@ -1713,7 +1768,7 @@ export default function RadarApp({
               AIHOT：采集、判重、筛选、评分、事件聚合和日报。首版用相同标题或人工事件键保守归组；未启用模型时使用规则评分。
             </p>
             <p>
-              有出处的关键词抽样，不代表全平台热搜。收藏保存在当前浏览器，不下载或转载完整媒体。
+              有出处的关键词抽样，不代表全平台热搜。收藏和手动添加的配图保存在当前浏览器。
             </p>
             <div className="about-links">
               <a

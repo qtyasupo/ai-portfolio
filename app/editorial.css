@@ -1063,6 +1063,30 @@ summary::-webkit-details-marker {
   text-underline-offset: 3px;
   font-size: 13px;
 }
+.x-bookmark-add {
+  margin-bottom: 1rem;
+}
+.x-bookmark-add > summary {
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+}
+.x-bookmark-add > form {
+  margin-top: 0.75rem;
+}
+.x-bookmark-images {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  max-width: 38rem;
+  padding: 0;
+}
+.x-bookmark-images img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
 .github-bookmark .signal-footer {
   justify-content: flex-end;
 }
